@@ -23,7 +23,7 @@ extension ISO.`21320`.Archive {
         // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
         path: String,
         data: [UInt8],
-        compress: Bool = true
+        compression: ISO.`21320`.Compression.Setting = .enabled
     ) throws(ISO.`21320`.Archive.Error) {
         let length = path.utf8.count
         guard length <= Int(UInt16.max) else { throw .path(length: length) }
@@ -32,7 +32,7 @@ extension ISO.`21320`.Archive {
         let entry = Entry(
             path: path,
             uncompressedData: data,
-            compress: compress
+            compression: compression
         )
         let stored = entry.compressedData.count
         guard stored < Int(UInt32.max) else { throw .entry(size: stored) }
@@ -48,9 +48,31 @@ extension ISO.`21320`.Archive {
         // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
         path: String,
         content: String,
-        compress: Bool = true
+        compression: ISO.`21320`.Compression.Setting = .enabled
     ) throws(ISO.`21320`.Archive.Error) {
-        try add(path: path, data: Array(content.utf8), compress: compress)
+        try add(path: path, data: Array(content.utf8), compression: compression)
+    }
+
+    @available(*, deprecated, message: "rewrite: add(path: $0, data: $1, compression: $2 ? .enabled : .disabled)")
+    public mutating func add(
+        // swift-linter:disable:next raw concept
+        // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
+        path: String,
+        data: [UInt8],
+        compress: Bool
+    ) throws(ISO.`21320`.Archive.Error) {
+        try add(path: path, data: data, compression: compress ? .enabled : .disabled)
+    }
+
+    @available(*, deprecated, message: "rewrite: add(path: $0, content: $1, compression: $2 ? .enabled : .disabled)")
+    public mutating func add(
+        // swift-linter:disable:next raw concept
+        // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
+        path: String,
+        content: String,
+        compress: Bool
+    ) throws(ISO.`21320`.Archive.Error) {
+        try add(path: path, content: content, compression: compress ? .enabled : .disabled)
     }
 
     public consuming func finalize() -> [UInt8] {

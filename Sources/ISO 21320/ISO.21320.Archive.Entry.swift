@@ -4,12 +4,12 @@ extension ISO.`21320`.Archive {
         let path: String
         let uncompressedData: [UInt8]
         let compressedData: [UInt8]
-        let compressionMethod: ISO.`21320`.Compression.Method
+        let method: ISO.`21320`.Compression.Method
         let crc32: UInt32
         let modificationTime: UInt16
         let modificationDate: UInt16
 
-        init(path: String, uncompressedData: [UInt8], compress: Bool) {
+        init(path: String, uncompressedData: [UInt8], compression: ISO.`21320`.Compression.Setting) {
             self.path = path
             self.uncompressedData = uncompressedData
             self.crc32 = ISO.`21320`.CRC.`32`.checksum(uncompressedData.lazy.map(Byte.init(bitPattern:)))
@@ -17,7 +17,7 @@ extension ISO.`21320`.Archive {
             self.modificationTime = 0
             self.modificationDate = 0x0021
 
-            if compress && !uncompressedData.isEmpty {
+            if compression == .enabled && !uncompressedData.isEmpty {
 
                 let deflated = IETF.RFC.`1951`.compress(
                     uncompressedData.lazy.map(Byte.init(bitPattern:)),
@@ -26,14 +26,14 @@ extension ISO.`21320`.Archive {
 
                 if deflated.count < uncompressedData.count {
                     self.compressedData = deflated.map { $0.underlying }
-                    self.compressionMethod = .deflate
+                    self.method = .deflate
                 } else {
                     self.compressedData = uncompressedData
-                    self.compressionMethod = .stored
+                    self.method = .stored
                 }
             } else {
                 self.compressedData = uncompressedData
-                self.compressionMethod = .stored
+                self.method = .stored
             }
         }
     }
@@ -49,11 +49,11 @@ extension ISO.`21320`.Archive.Entry {
 
         output.append(contentsOf: [0x50, 0x4B, 0x03, 0x04])
 
-        writeUInt16(compressionMethod == .deflate ? 20 : 10, to: &output)
+        writeUInt16(method == .deflate ? 20 : 10, to: &output)
 
         writeUInt16(flags, to: &output)
 
-        writeUInt16(compressionMethod.rawValue, to: &output)
+        writeUInt16(method.rawValue, to: &output)
 
         writeUInt16(modificationTime, to: &output)
 
@@ -79,11 +79,11 @@ extension ISO.`21320`.Archive.Entry {
 
         writeUInt16(0x031E, to: &output)
 
-        writeUInt16(compressionMethod == .deflate ? 20 : 10, to: &output)
+        writeUInt16(method == .deflate ? 20 : 10, to: &output)
 
         writeUInt16(flags, to: &output)
 
-        writeUInt16(compressionMethod.rawValue, to: &output)
+        writeUInt16(method.rawValue, to: &output)
 
         writeUInt16(modificationTime, to: &output)
 

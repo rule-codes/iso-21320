@@ -63,7 +63,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test {
 extension `ISO.21320.Archive.Directory Tests`.Test.Unit {
     @Test func `the entries list every path written, in order, with its compression and size`() throws {
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "mimetype", content: "application/epub+zip", compress: false)
+            try archive.add(path: "mimetype", content: "application/epub+zip", compression: .disabled)
             try archive.add(path: "word/document.xml", content: String(repeating: "<w:t>Hello</w:t>", count: 50))
         }
         let directory = try ISO.`21320`.Archive.Directory(bytes)
@@ -74,7 +74,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.Unit {
 
     @Test func `a stored entry reads back its bytes`() throws {
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "a.txt", content: "Hello", compress: false)
+            try archive.add(path: "a.txt", content: "Hello", compression: .disabled)
         }
         let directory = try ISO.`21320`.Archive.Directory(bytes)
         let entry = try #require(directory.entries.first)
@@ -84,7 +84,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.Unit {
     @Test func `a deflated entry inflates back to its bytes`() throws {
         let content = String(repeating: "Hello World! ", count: 100)
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "a.txt", content: "first", compress: false)
+            try archive.add(path: "a.txt", content: "first", compression: .disabled)
             try archive.add(path: "b.txt", content: content)
         }
         let directory = try ISO.`21320`.Archive.Directory(bytes)
@@ -120,7 +120,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
 
     @Test func `an archive cut short is refused`() throws {
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "a.txt", content: "Hello", compress: false)
+            try archive.add(path: "a.txt", content: "Hello", compression: .disabled)
         }
         #expect(throws: ISO.`21320`.Archive.Directory.Error.self) {
             try ISO.`21320`.Archive.Directory(Array(bytes.dropFirst(4)))
@@ -129,7 +129,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
 
     @Test func `a trailing archive comment does not hide the directory`() throws {
         var bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "a.txt", content: "Hello", compress: false)
+            try archive.add(path: "a.txt", content: "Hello", compression: .disabled)
         }
         let comment = `ISO.21320.Archive.Directory Tests`.Test.bytes("a comment")
         bytes[bytes.count - 2] = Byte(bitPattern: UInt8(comment.count))
@@ -140,8 +140,8 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
 
     @Test func `a non-ASCII path sets the UTF-8 flag in both headers`() throws {
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "café.txt", data: [], compress: false)
-            try archive.add(path: "plain.txt", data: [], compress: false)
+            try archive.add(path: "café.txt", data: [], compression: .disabled)
+            try archive.add(path: "plain.txt", data: [], compression: .disabled)
         }
         let name = (first: "café.txt".utf8.count, second: "plain.txt".utf8.count)
         let central = try ISO.`21320`.Archive.Directory.end(in: bytes) - 2 * 46 - name.first - name.second
@@ -158,7 +158,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
 
     @Test func `an entry name that is not UTF-8 is refused`() throws {
         var bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "é", data: [], compress: false)
+            try archive.add(path: "é", data: [], compression: .disabled)
         }
         for index in bytes.indices where bytes[index].underlying == 0xC3 {
             bytes[index] = Byte(bitPattern: 0xFF)
@@ -170,7 +170,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
 
     @Test func `a corrupted entry fails its checksum`() throws {
         var bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            try archive.add(path: "a.txt", content: "Hello", compress: false)
+            try archive.add(path: "a.txt", content: "Hello", compression: .disabled)
         }
         let index = try #require(bytes.firstIndex(of: Byte(bitPattern: UInt8(ascii: "H"))))
         bytes[index] = Byte(bitPattern: UInt8(ascii: "J"))
@@ -198,14 +198,14 @@ extension `ISO.21320.Archive.Directory Tests`.Test.Integration {
     }
 
     @Test func `every entry written reads back unchanged`() throws {
-        let contents: [(path: String, content: String, compress: Bool)] = [
-            ("mimetype", "application/vnd.openxmlformats", false),
-            ("[Content_Types].xml", String(repeating: "<Types/>", count: 40), true),
-            ("xl/sharedStrings.xml", "<sst><si><t>Huur</t></si></sst>", true),
-            ("xl/worksheets/sheet1.xml", String(repeating: "<c r=\"A1\" t=\"s\"><v>0</v></c>", count: 30), true),
+        let contents: [(path: String, content: String, compression: ISO.`21320`.Compression.Setting)] = [
+            ("mimetype", "application/vnd.openxmlformats", .disabled),
+            ("[Content_Types].xml", String(repeating: "<Types/>", count: 40), .enabled),
+            ("xl/sharedStrings.xml", "<sst><si><t>Huur</t></si></sst>", .enabled),
+            ("xl/worksheets/sheet1.xml", String(repeating: "<c r=\"A1\" t=\"s\"><v>0</v></c>", count: 30), .enabled),
         ]
         let bytes = try `ISO.21320.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.Archive.Error) in
-            for item in contents { try archive.add(path: item.path, content: item.content, compress: item.compress) }
+            for item in contents { try archive.add(path: item.path, content: item.content, compression: item.compression) }
         }
         let directory = try ISO.`21320`.Archive.Directory(bytes)
         let reads = try directory.entries.map { entry throws(ISO.`21320`.Archive.Directory.Error) in try directory.read(entry) }

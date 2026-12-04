@@ -5,9 +5,9 @@ Use this package when you need to write or read ZIP archives of the kind ISO/IEC
 ## Laws
 
 - Entries are written in the order they are added, so a `mimetype` entry added first stays first.
-- With compression on, an entry is deflated only when that makes it smaller. Otherwise, and for every empty entry, it is stored.
+- With `compression: .enabled` (the default), an entry is deflated only when that makes it smaller. Otherwise, and for every empty entry, it is stored.
 - Output is deterministic. Every entry gets the same timestamp, 1 January 1980 at 00:00, and is marked as a Unix file with permissions 0644.
-- Paths are written as their UTF-8 bytes, with general purpose flag bit 11 set when a path is not ASCII. `` ISO.`21320`.Archive.add(path:content:compress:) `` stores the text's UTF-8 bytes.
+- Paths are written as their UTF-8 bytes, with general purpose flag bit 11 set when a path is not ASCII. `` ISO.`21320`.Archive.add(path:content:compression:) `` stores the text's UTF-8 bytes.
 - ZIP64 is never written. `` ISO.`21320`.Archive.add `` throws `` ISO.`21320`.Archive.Error `` for a path over 65,535 bytes, an entry or archive of 4 GiB or more, or a 65,535th entry, and leaves the archive unchanged, so `finalize()` always produces an archive that `` ISO.`21320`.Archive.Directory `` reads.
 - `` ISO.`21320`.Archive.Directory `` lists the entries in central directory order without inflating any of them. It takes sizes and checksums from the central directory, so archives that use data descriptors read correctly.
 - The end of central directory record is found by searching back from the end over at most a maximal archive comment, so a trailing comment does not hide the directory.
