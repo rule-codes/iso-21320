@@ -49,6 +49,7 @@ extension ISO.`21320`.Archive.Directory {
         switch entry.compression {
         case .stored:
             data = Array(stored)
+
         case .deflate:
             do throws(IETF.RFC.`1951`.Error) {
                 data = try IETF.RFC.`1951`.decompress(stored)
