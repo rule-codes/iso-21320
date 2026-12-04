@@ -17,19 +17,5 @@ extension ISO.`21320`.Archive.Directory {
 
         /// The entry's stored bytes within the archive.
         let range: Range<Int>
-
-        init(
-            path: String,
-            compression: ISO.`21320`.Compression.Method,
-            checksum: UInt32,
-            size: Int,
-            range: Range<Int>
-        ) {
-            self.path = path
-            self.compression = compression
-            self.checksum = checksum
-            self.size = size
-            self.range = range
-        }
     }
 }

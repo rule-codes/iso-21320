@@ -14,11 +14,6 @@ extension ISO.`21320`.Archive {
         public let entries: [ISO.`21320`.Archive.Directory.Entry]
 
         let bytes: [Byte]
-
-        init(entries: [ISO.`21320`.Archive.Directory.Entry], bytes: [Byte]) {
-            self.entries = entries
-            self.bytes = bytes
-        }
     }
 }
 
