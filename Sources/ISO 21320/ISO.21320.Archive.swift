@@ -1,5 +1,5 @@
 internal import Byte
-import RFC_1951
+import IETF_RFC_1951
 
 extension ISO.`21320` {
 
