@@ -26,7 +26,7 @@ extension `ISO.21320.Archive Limits Tests` {
         @Test
         func `an entry past the last one the directory can count is refused`() throws {
             var archive = ISO.`21320`.Archive()
-            try (0..<65_534).forEach { index in
+            for index in (0..<65_534) {
                 try archive.add(path: "\(index)", data: [], compression: .disabled)
             }
             #expect(throws: ISO.`21320`.Archive.Error.entries(count: 65_535)) {

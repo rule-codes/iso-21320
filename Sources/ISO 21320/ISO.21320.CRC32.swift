@@ -10,7 +10,7 @@ extension ISO.`21320`.CRC.`32` {
 
     private static let table: [UInt32] = {
         var table = [UInt32](repeating: 0, count: 256)
-        table.indices.forEach { i in
+        for i in table.indices {
             var crc = UInt32(i)
             for _ in 0..<8 {
                 if crc & 1 != 0 {
