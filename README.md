@@ -1,6 +1,6 @@
 # iso-21320
 
-Use this package when you need to write or read ZIP archives of the kind ISO/IEC 21320-1 describes, such as the containers of EPUB, OOXML and ODF documents. Write one with `` ISO.`21320`.Archive `` and read one with `` ISO.`21320`.Archive.Directory ``. If you only need raw deflate compression, use swift-rfc-1951. For a CRC-32 over `UInt8` rather than `Byte`, add the `ISO 21320 Standard Library Integration` product.
+Use this package when you need to write or read ZIP archives of the kind ISO/IEC 21320-1 describes, such as the containers of EPUB, OOXML and ODF documents. Write one with `` ISO.`21320`.Archive `` and read one with `` ISO.`21320`.Archive.Directory ``. If you only need raw deflate compression, use ietf-rfc-1951. For a CRC-32 over `UInt8` rather than `Byte`, add the `ISO 21320 Standard Library Integration` product.
 
 ## Laws
 
