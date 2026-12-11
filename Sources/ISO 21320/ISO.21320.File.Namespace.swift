@@ -1,4 +1,4 @@
 extension ISO.`21320` {
 
-    public enum File {}
+    @frozen public enum File {}
 }

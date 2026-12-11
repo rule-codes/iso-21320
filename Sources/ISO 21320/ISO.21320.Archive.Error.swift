@@ -1,6 +1,6 @@
 extension ISO.`21320`.Archive {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable {
 
         case path(length: Int)
 

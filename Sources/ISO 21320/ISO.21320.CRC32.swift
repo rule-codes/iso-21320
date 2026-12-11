@@ -3,7 +3,7 @@ import Standard_Library_Extensions
 
 extension ISO.`21320`.CRC {
 
-    public enum `32` {}
+    @frozen public enum `32` {}
 }
 
 extension ISO.`21320`.CRC.`32` {

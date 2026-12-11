@@ -1,6 +1,6 @@
 extension ISO.`21320`.File {
 
-    public struct Entry: Sendable {
+    @frozen public struct Entry: Sendable {
 
         // swift-linter:disable:next raw concept
         // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.

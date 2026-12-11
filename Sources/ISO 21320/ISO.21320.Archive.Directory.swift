@@ -4,12 +4,7 @@ import IETF_RFC_1951
 
 extension ISO.`21320`.Archive {
 
-    /// The central directory of an archive: every entry it holds, listed from the archive's bytes without inflating
-    /// any of them. ``read(_:)`` inflates one entry through RFC 1951 and checks its size and CRC-32.
-    ///
-    /// Reads the classic ZIP structures ISO/IEC 21320-1 profiles: stored and deflated entries, no encryption, one
-    /// disk. ZIP64 records are refused, as ``ISO_21320/Archive`` refuses to write them.
-    public struct Directory: Sendable {
+    @frozen public struct Directory: Sendable {
 
         public let entries: [ISO.`21320`.Archive.Directory.Entry]
 
@@ -19,7 +14,6 @@ extension ISO.`21320`.Archive {
 
 extension ISO.`21320`.Archive.Directory {
 
-    /// Lists the entries of the archive in `bytes`, in central directory order.
     public init(_ bytes: [Byte]) throws(ISO.`21320`.Archive.Directory.Error) {
         let end = try Self.end(in: bytes)
         let count: UInt16 = try Self.field(in: bytes, at: end + 10)
@@ -33,8 +27,6 @@ extension ISO.`21320`.Archive.Directory {
         self.init(entries: entries, bytes: bytes)
     }
 
-    /// The uncompressed bytes of `entry`, inflated when it is deflated, refused when its size or CRC-32 disagrees
-    /// with the directory.
     public func read(
         _ entry: ISO.`21320`.Archive.Directory.Entry
     ) throws(ISO.`21320`.Archive.Directory.Error) -> [Byte] {
@@ -61,18 +53,14 @@ extension ISO.`21320`.Archive.Directory {
 
 extension ISO.`21320`.Archive.Directory {
 
-    /// The record signatures, little-endian `PK` pairs.
     static let signature = (
         central: UInt32(0x0201_4B50),
         local: UInt32(0x0403_4B50),
         end: UInt32(0x0605_4B50)
     )
 
-    /// The fixed lengths of the end of central directory record, a central directory header and a local file header.
     static let length = (end: 22, central: 46, local: 30)
 
-    /// The position of the end of central directory record: the last signature that leaves room for the record,
-    /// searched back over at most a maximal archive comment.
     static func end(in bytes: [Byte]) throws(ISO.`21320`.Archive.Directory.Error) -> Int {
         guard bytes.count >= length.end else { throw .unterminated }
         let last = bytes.count - length.end
@@ -85,8 +73,6 @@ extension ISO.`21320`.Archive.Directory {
         return position
     }
 
-    /// The central directory header at `position`, advancing `position` past it, with the range of the entry's
-    /// stored bytes found through its local file header.
     static func entry(
         in bytes: [Byte],
         at position: inout Int
@@ -132,7 +118,6 @@ extension ISO.`21320`.Archive.Directory {
         )
     }
 
-    /// The little-endian integer at `offset`, or `nil` when it would run past the end of `bytes`.
     static func integer<Integer: FixedWidthInteger>(in bytes: [Byte], at offset: Int) -> Integer? {
         let width = MemoryLayout<Integer>.size
         guard offset >= 0, offset <= bytes.count - width else { return nil }

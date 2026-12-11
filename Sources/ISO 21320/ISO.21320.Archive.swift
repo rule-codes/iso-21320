@@ -3,7 +3,7 @@ import IETF_RFC_1951
 
 extension ISO.`21320` {
 
-    public struct Archive: Sendable {
+    @frozen public struct Archive: Sendable {
 
         private var entries: [Entry]
 

@@ -1,6 +1,6 @@
 extension ISO.`21320`.Archive {
 
-    struct Entry: Sendable {
+    @usableFromInline struct Entry: Sendable {
         let path: String
         let uncompressedData: [UInt8]
         let compressedData: [UInt8]
