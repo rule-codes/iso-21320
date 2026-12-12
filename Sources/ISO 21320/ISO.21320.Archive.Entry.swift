@@ -45,7 +45,7 @@ extension ISO.`21320`.Archive.Entry {
     }
 
     func writeLocalHeader(to output: inout [UInt8]) {
-        let pathBytes = Array(path.utf8)
+        let pathBytes = path.utf8
 
         output.append(contentsOf: [0x50, 0x4B, 0x03, 0x04])
 
@@ -73,7 +73,7 @@ extension ISO.`21320`.Archive.Entry {
     }
 
     func writeCentralHeader(localOffset: UInt32, to output: inout [UInt8]) {
-        let pathBytes = Array(path.utf8)
+        let pathBytes = path.utf8
 
         output.append(contentsOf: [0x50, 0x4B, 0x01, 0x02])
 

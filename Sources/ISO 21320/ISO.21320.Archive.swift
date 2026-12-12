@@ -77,25 +77,24 @@ extension ISO.`21320`.Archive {
 
     public consuming func finalize() -> [UInt8] {
         var output: [UInt8] = []
-        var centralDirectory: [UInt8] = []
-        var offsets: [UInt32] = []
+        output.reserveCapacity(size.local + size.central + 22)
 
         for entry in entries {
-            offsets.append(UInt32(output.count))
             entry.writeLocalHeader(to: &output)
             output.append(contentsOf: entry.compressedData)
         }
 
         let centralDirectoryOffset = UInt32(output.count)
 
-        for (index, entry) in entries.enumerated() {
-            entry.writeCentralHeader(localOffset: offsets[index], to: &centralDirectory)
+        var localOffset: UInt32 = 0
+        for entry in entries {
+            entry.writeCentralHeader(localOffset: localOffset, to: &output)
+            localOffset += UInt32(30 + entry.path.utf8.count + entry.compressedData.count)
         }
-        output.append(contentsOf: centralDirectory)
 
         writeEndOfCentralDirectory(
             entryCount: UInt16(entries.count),
-            centralDirectorySize: UInt32(centralDirectory.count),
+            centralDirectorySize: UInt32(output.count) - centralDirectoryOffset,
             centralDirectoryOffset: centralDirectoryOffset,
             to: &output
         )

@@ -8,7 +8,8 @@ extension ISO.`21320`.CRC {
 
 extension ISO.`21320`.CRC.`32` {
 
-    private static let table: [UInt32] = {
+    @usableFromInline
+    static let table: [UInt32] = {
         var table = [UInt32](repeating: 0, count: 256)
         for i in table.indices {
             var crc = UInt32(i)
@@ -24,6 +25,7 @@ extension ISO.`21320`.CRC.`32` {
         return table
     }()
 
+    @inlinable
     public static func checksum<Bytes>(_ data: Bytes) -> UInt32
     where Bytes: Swift::Sequence, Bytes.Element == Byte {
 
