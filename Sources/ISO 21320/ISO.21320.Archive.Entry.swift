@@ -1,7 +1,7 @@
 extension ISO.`21320`.Archive {
 
     @usableFromInline struct Entry: Sendable {
-        let path: String
+        let path: ISO.`21320`.Name
         let uncompressedData: [UInt8]
         let compressedData: [UInt8]
         let method: ISO.`21320`.Compression.Method
@@ -9,7 +9,7 @@ extension ISO.`21320`.Archive {
         let modificationTime: UInt16
         let modificationDate: UInt16
 
-        init(path: String, uncompressedData: [UInt8], compression: ISO.`21320`.Compression.Setting) {
+        init(path: ISO.`21320`.Name, uncompressedData: [UInt8], compression: ISO.`21320`.Compression.Setting) {
             self.path = path
             self.uncompressedData = uncompressedData
             self.crc32 = ISO.`21320`.CRC.`32`.checksum(uncompressedData.lazy.map(Byte.init(bitPattern:)))
@@ -41,7 +41,7 @@ extension ISO.`21320`.Archive {
 
 extension ISO.`21320`.Archive.Entry {
     var flags: UInt16 {
-        path.utf8.allSatisfy { $0 < 0x80 } ? 0 : 0x0800
+        path.isASCII ? 0 : 0x0800
     }
 
     func writeLocalHeader(to output: inout [UInt8]) {

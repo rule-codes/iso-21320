@@ -91,7 +91,7 @@ extension ISO.`21320`.Archive.Directory {
         let extra: UInt16 = try field(in: bytes, at: header + 30)
         let comment: UInt16 = try field(in: bytes, at: header + 32)
         let offset: UInt32 = try field(in: bytes, at: header + 42)
-        let path = try text(in: bytes, at: header + length.central, count: Int(name))
+        let path = try ISO.`21320`.Name(text(in: bytes, at: header + length.central, count: Int(name)))
         guard compressed != .max, size != .max, offset != .max else { throw .zip64 }
         guard flags & 1 == 0 else { throw .encrypted(path: path) }
         guard let compression = ISO.`21320`.Compression.Method(rawValue: method) else {

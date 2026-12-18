@@ -19,13 +19,11 @@ extension ISO.`21320` {
 extension ISO.`21320`.Archive {
 
     public mutating func add(
-        // swift-linter:disable:next raw concept
-        // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
-        path: String,
+        path: ISO.`21320`.Name,
         data: [UInt8],
         compression: ISO.`21320`.Compression.Setting = .enabled
     ) throws(ISO.`21320`.Archive.Error) {
-        let length = path.utf8.count
+        let length = path.length
         guard length <= Int(UInt16.max) else { throw .path(length: length) }
         guard entries.count < Int(UInt16.max) - 1 else { throw .entries(count: entries.count + 1) }
         guard data.count < Int(UInt32.max) else { throw .entry(size: data.count) }
@@ -44,9 +42,7 @@ extension ISO.`21320`.Archive {
     }
 
     public mutating func add(
-        // swift-linter:disable:next raw concept
-        // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
-        path: String,
+        path: ISO.`21320`.Name,
         content: String,
         compression: ISO.`21320`.Compression.Setting = .enabled
     ) throws(ISO.`21320`.Archive.Error) {
@@ -67,7 +63,7 @@ extension ISO.`21320`.Archive {
         var localOffset: UInt32 = 0
         for entry in entries {
             entry.writeCentralHeader(localOffset: localOffset, to: &output)
-            localOffset += UInt32(30 + entry.path.utf8.count + entry.compressedData.count)
+            localOffset += UInt32(30 + entry.path.length + entry.compressedData.count)
         }
 
         writeEndOfCentralDirectory(

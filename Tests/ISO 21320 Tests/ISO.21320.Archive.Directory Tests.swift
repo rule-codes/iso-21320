@@ -196,7 +196,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.Integration {
     }
 
     @Test func `every entry written reads back unchanged`() throws {
-        let contents: [(path: String, content: String, compression: ISO.`21320`.Compression.Setting)] = [
+        let contents: [(path: ISO.`21320`.Name, content: String, compression: ISO.`21320`.Compression.Setting)] = [
             ("mimetype", "application/vnd.openxmlformats", .disabled),
             ("[Content_Types].xml", String(repeating: "<Types/>", count: 40), .enabled),
             ("xl/sharedStrings.xml", "<sst><si><t>Huur</t></si></sst>", .enabled),

@@ -15,9 +15,9 @@ extension ISO.`21320`.Archive.Directory {
 
         case name([Byte])
 
-        case encrypted(path: String)
+        case encrypted(path: ISO.`21320`.Name)
 
-        case compression(path: String, method: UInt16)
+        case compression(path: ISO.`21320`.Name, method: UInt16)
 
         case deflate(IETF.RFC.`1951`.Error)
 

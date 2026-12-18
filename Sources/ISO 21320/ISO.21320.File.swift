@@ -2,9 +2,7 @@ extension ISO.`21320`.File {
 
     @frozen public struct Entry: Sendable {
 
-        // swift-linter:disable:next raw concept
-        // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
-        public var path: String
+        public var path: ISO.`21320`.Name
 
         public var data: [UInt8]
 
@@ -15,9 +13,7 @@ extension ISO.`21320`.File {
         public var modificationDate: UInt16
 
         public init(
-            // swift-linter:disable:next raw concept
-            // REASON: An archive entry's name inside a ZIP, forward-slash text the format defines, not a path on this file system; looked at Path (File.Path), whose platform code units and refusals don't describe it.
-            path: String,
+            path: ISO.`21320`.Name,
             data: [UInt8],
             compression: ISO.`21320`.Compression.Method = .deflate,
             modificationTime: UInt16 = 0,
