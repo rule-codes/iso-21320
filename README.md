@@ -40,6 +40,4 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `ISO.21320.Compression` (enum)
 - `ISO.21320.Compression.Method` (enum)
 - `ISO.21320.Compression.Setting` (enum)
-- `ISO.21320.File` (enum)
-- `ISO.21320.File.Entry` (struct)
 - `ISO.21320.Name` (struct)
