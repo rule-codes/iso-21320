@@ -1,6 +1,6 @@
 extension ISO.`21320`.Archive.Directory {
 
-    @frozen public struct Entry: Sendable, Hashable {
+    @frozen public struct Entry: Hashable {
 
         public let path: ISO.`21320`.Name
 

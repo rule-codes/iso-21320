@@ -1,6 +1,6 @@
 extension ISO.`21320`.Archive {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Equatable {
 
         case path(length: Int)
 
@@ -11,3 +11,5 @@ extension ISO.`21320`.Archive {
         case archive(size: Int)
     }
 }
+
+extension ISO.`21320`.Archive.Error: Swift.Hashable {}

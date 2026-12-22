@@ -3,7 +3,7 @@ public import IETF_RFC_1951
 
 extension ISO.`21320`.Archive.Directory {
 
-    @frozen public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Equatable {
 
         case unterminated
 

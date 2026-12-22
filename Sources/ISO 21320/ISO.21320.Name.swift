@@ -1,6 +1,6 @@
 extension ISO.`21320` {
 
-    @frozen public struct Name: Sendable, Hashable, RawRepresentable {
+    @frozen public struct Name: Hashable, RawRepresentable {
 
         public let rawValue: String
 

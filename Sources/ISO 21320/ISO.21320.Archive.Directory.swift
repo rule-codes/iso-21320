@@ -4,7 +4,7 @@ import IETF_RFC_1951
 
 extension ISO.`21320`.Archive {
 
-    @frozen public struct Directory: Sendable {
+    @frozen public struct Directory {
 
         public let entries: [ISO.`21320`.Archive.Directory.Entry]
 
@@ -150,3 +150,6 @@ extension ISO.`21320`.Archive.Directory {
         return position
     }
 }
+
+extension ISO.`21320`.Archive.Directory: Swift.Equatable {}
+extension ISO.`21320`.Archive.Directory: Swift.Hashable {}

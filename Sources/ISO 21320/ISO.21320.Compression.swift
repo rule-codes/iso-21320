@@ -1,6 +1,6 @@
 extension ISO.`21320`.Compression {
 
-    @frozen public enum Method: UInt16, Sendable, Hashable {
+    @frozen public enum Method: UInt16, Hashable {
 
         case stored = 0
 
