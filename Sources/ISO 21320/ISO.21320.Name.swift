@@ -9,7 +9,7 @@ extension ISO.`21320` {
         }
 
         public init(_ rawValue: String) {
-            self.rawValue = rawValue
+            self.init(rawValue: rawValue)
         }
     }
 }
@@ -17,7 +17,7 @@ extension ISO.`21320` {
 extension ISO.`21320`.Name: ExpressibleByStringLiteral {
 
     public init(stringLiteral value: String) {
-        self.rawValue = value
+        self.init(rawValue: value)
     }
 }
 

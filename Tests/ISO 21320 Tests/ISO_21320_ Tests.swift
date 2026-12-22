@@ -57,6 +57,12 @@ extension `ISO_21320_ Tests` {
         }
 
         @Test
+        func `A name prints as its path`() {
+            let name: ISO.`21320`.Name = "word/document.xml"
+            #expect("\(name)" == "word/document.xml")
+        }
+
+        @Test
         func `EPUB mimetype first`() throws {
             var archive = ISO.`21320`.Archive()
             try archive.add(path: "mimetype", content: "application/epub+zip", compression: .disabled)
