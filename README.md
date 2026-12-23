@@ -10,12 +10,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/iso-21320", branch: "main")`
 - `.product(name: "ISO 21320", package: "iso-21320")`
-- `.product(name: "ISO 21320 Standard Library Integration", package: "iso-21320")`
 
 ## Products
 
 - `ISO 21320` (library)
-- `ISO 21320 Standard Library Integration` (library)
 
 ## Platforms
 
@@ -35,8 +33,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `ISO.21320.Archive.Directory.Entry` (struct)
 - `ISO.21320.Archive.Directory.Error` (enum)
 - `ISO.21320.Archive.Error` (enum)
-- `ISO.21320.CRC` (enum)
-- `ISO.21320.CRC.32` (enum)
 - `ISO.21320.Compression` (enum)
 - `ISO.21320.Compression.Method` (enum)
 - `ISO.21320.Compression.Setting` (enum)

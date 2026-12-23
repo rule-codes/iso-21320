@@ -1,3 +1,5 @@
+import CRC
+
 extension ISO.`21320`.Archive {
 
     @usableFromInline struct Entry: Sendable {
@@ -12,7 +14,7 @@ extension ISO.`21320`.Archive {
         init(path: ISO.`21320`.Name, uncompressedData: [UInt8], compression: ISO.`21320`.Compression.Setting) {
             self.path = path
             self.uncompressedData = uncompressedData
-            self.crc32 = ISO.`21320`.CRC.`32`.checksum(uncompressedData.lazy.map(Byte.init(bitPattern:)))
+            self.crc32 = CRC<UInt32>.checksum(uncompressedData, .v42)
 
             self.modificationTime = 0
             self.modificationDate = 0x0021

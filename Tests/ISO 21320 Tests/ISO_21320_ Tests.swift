@@ -1,4 +1,3 @@
-import Byte
 import Testing
 
 @testable import ISO_21320
@@ -11,14 +10,6 @@ extension `ISO_21320_ Tests` {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
-
-        @Test
-        func `CRC-32 checksum`() {
-
-            let data: [Byte] = "123456789".utf8.map(Byte.init(bitPattern:))
-            let crc = ISO.`21320`.CRC.`32`.checksum(data)
-            #expect(crc == 0xCBF4_3926)
-        }
 
         @Test
         func `Empty archive`() {

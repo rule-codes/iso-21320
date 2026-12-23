@@ -1,5 +1,6 @@
 internal import Binary
 public import Byte
+import CRC
 import IETF_RFC_1951
 
 extension ISO.`21320`.Archive {
@@ -45,7 +46,7 @@ extension ISO.`21320`.Archive.Directory {
             }
         }
         guard data.count == entry.size else { throw .size(expected: entry.size, found: data.count) }
-        let checksum = ISO.`21320`.CRC.`32`.checksum(data)
+        let checksum = CRC<UInt32>.checksum(data, .v42)
         guard checksum == entry.checksum else { throw .checksum(expected: entry.checksum, found: checksum) }
         return data
     }

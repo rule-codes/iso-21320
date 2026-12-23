@@ -12,11 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "ISO 21320", targets: ["ISO 21320"]),
-        .library(
-            name: "ISO 21320 Standard Library Integration",
-            targets: ["ISO 21320 Standard Library Integration"]
-        ),
+        .library(name: "ISO 21320", targets: ["ISO 21320"])
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/iso", branch: "main"),
@@ -32,6 +28,7 @@ let package = Package(
             url: "https://github.com/rule-codes/binary",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/crc", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1951", branch: "main"),
     ],
     targets: [
@@ -45,30 +42,15 @@ let package = Package(
                 ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Binary", package: "binary"),
+                .product(name: "CRC", package: "crc"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
-            ]
-        ),
-        .target(
-            name: "ISO 21320 Standard Library Integration",
-            dependencies: [
-                .target(name: "ISO 21320"),
-                .product(
-                    name: "Byte",
-                    package: "byte"
-                ),
             ]
         ),
         .testTarget(
             name: "ISO 21320 Tests",
             dependencies: [
-                .target(name: "ISO 21320")
-            ]
-        ),
-        .testTarget(
-            name: "ISO 21320 Standard Library Integration Tests",
-            dependencies: [
                 .target(name: "ISO 21320"),
-                .target(name: "ISO 21320 Standard Library Integration"),
+                .product(name: "Byte", package: "byte"),
             ]
         ),
     ],
