@@ -26,3 +26,5 @@ extension ISO.`21320`.Archive.Directory {
         case checksum(expected: UInt32, found: UInt32)
     }
 }
+
+extension ISO.`21320`.Archive.Directory.Error: Swift.Hashable {}
