@@ -24,16 +24,14 @@ extension `ISO.21320.Archive Limits Tests` {
         }
 
         @Test
-        func `an entry past the last one the directory can count is refused`() throws {
+        func `a comment over 65,535 bytes or holding the end signature is refused`() {
             var archive = ISO.`21320`.Archive()
-            for index in (0..<65_534) {
-                try archive.add(path: ISO.`21320`.Name("\(index)"), data: [], compression: .disabled)
+            #expect(throws: ISO.`21320`.Archive.Error.comment(length: 65_536)) {
+                try archive.annotate(Array(repeating: Byte(bitPattern: 0), count: 65_536))
             }
-            #expect(throws: ISO.`21320`.Archive.Error.entries(count: 65_535)) {
-                try archive.add(path: "last", data: [], compression: .disabled)
+            #expect(throws: ISO.`21320`.Archive.Error.signature) {
+                try archive.annotate([0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) })
             }
-            let directory = try ISO.`21320`.Archive.Directory(archive.finalize().map(Byte.init(bitPattern:)))
-            #expect(directory.entries.count == 65_534)
         }
     }
 }

@@ -1,116 +1,55 @@
+import Byte
 import CRC
+import IETF_RFC_1951
+import Time
 
 extension ISO.`21320`.Archive {
 
     @usableFromInline struct Entry: Sendable {
-        let path: ISO.`21320`.Name
-        let uncompressedData: [UInt8]
-        let compressedData: [UInt8]
-        let method: ISO.`21320`.Compression.Method
-        let crc32: UInt32
-        let modificationTime: UInt16
-        let modificationDate: UInt16
-
-        init(path: ISO.`21320`.Name, uncompressedData: [UInt8], compression: ISO.`21320`.Compression.Setting) {
-            self.path = path
-            self.uncompressedData = uncompressedData
-            self.crc32 = CRC<UInt32>.checksum(uncompressedData, .v42)
-
-            self.modificationTime = 0
-            self.modificationDate = 0x0021
-
-            if compression == .enabled && !uncompressedData.isEmpty {
-
-                let deflated = IETF.RFC.`1951`.compress(
-                    uncompressedData.lazy.map(Byte.init(bitPattern:)),
-                    level: .balanced
-                )
-
-                if deflated.count < uncompressedData.count {
-                    self.compressedData = deflated.map { $0.underlying }
-                    self.method = .deflate
-                } else {
-                    self.compressedData = uncompressedData
-                    self.method = .stored
-                }
-            } else {
-                self.compressedData = uncompressedData
-                self.method = .stored
-            }
-        }
+        var record: ISO.`21320`.Archive.Record
+        let data: [UInt8]
     }
 }
 
 extension ISO.`21320`.Archive.Entry {
-    var flags: UInt16 {
-        path.isASCII ? 0 : 0x0800
-    }
 
-    func writeLocalHeader(to output: inout [UInt8]) {
-        let pathBytes = path.utf8
-
-        output.append(contentsOf: [0x50, 0x4B, 0x03, 0x04])
-
-        writeUInt16(method == .deflate ? 20 : 10, to: &output)
-
-        writeUInt16(flags, to: &output)
-
-        writeUInt16(method.rawValue, to: &output)
-
-        writeUInt16(modificationTime, to: &output)
-
-        writeUInt16(modificationDate, to: &output)
-
-        writeUInt32(crc32, to: &output)
-
-        writeUInt32(UInt32(compressedData.count), to: &output)
-
-        writeUInt32(UInt32(uncompressedData.count), to: &output)
-
-        writeUInt16(UInt16(pathBytes.count), to: &output)
-
-        writeUInt16(0, to: &output)
-
-        output.append(contentsOf: pathBytes)
-    }
-
-    func writeCentralHeader(localOffset: UInt32, to output: inout [UInt8]) {
-        let pathBytes = path.utf8
-
-        output.append(contentsOf: [0x50, 0x4B, 0x01, 0x02])
-
-        writeUInt16(0x031E, to: &output)
-
-        writeUInt16(method == .deflate ? 20 : 10, to: &output)
-
-        writeUInt16(flags, to: &output)
-
-        writeUInt16(method.rawValue, to: &output)
-
-        writeUInt16(modificationTime, to: &output)
-
-        writeUInt16(modificationDate, to: &output)
-
-        writeUInt32(crc32, to: &output)
-
-        writeUInt32(UInt32(compressedData.count), to: &output)
-
-        writeUInt32(UInt32(uncompressedData.count), to: &output)
-
-        writeUInt16(UInt16(pathBytes.count), to: &output)
-
-        writeUInt16(0, to: &output)
-
-        writeUInt16(0, to: &output)
-
-        writeUInt16(0, to: &output)
-
-        writeUInt16(0, to: &output)
-
-        writeUInt32(0x81A4_0000, to: &output)
-
-        writeUInt32(localOffset, to: &output)
-
-        output.append(contentsOf: pathBytes)
+    init(
+        path: ISO.`21320`.Name,
+        data: [UInt8],
+        compression: ISO.`21320`.Compression.Setting,
+        metadata: ISO.`21320`.Metadata,
+        modified: Int32?
+    ) {
+        var stored = data
+        var method = ISO.`21320`.Compression.Method.stored
+        if compression == .enabled && !data.isEmpty {
+            let deflated = IETF.RFC.`1951`.compress(data.lazy.map(Byte.init(bitPattern:)), level: .balanced)
+            if deflated.count < data.count {
+                stored = deflated.map(\.underlying)
+                method = .deflate
+            }
+        }
+        let isDirectory = path.namesDirectory
+        let attributes: UInt32 = (isDirectory ? 0x10 : 0) | UInt32(metadata.mode?.rawValue ?? 0) << 16
+        let isASCII = path.isASCII && metadata.comment.utf8.allSatisfy { $0 < 0x80 }
+        self.init(
+            record: ISO.`21320`.Archive.Record(
+                made: metadata.mode == nil ? 0x001E : 0x031E,
+                flags: isASCII ? 0 : 0x0800,
+                method: method.rawValue,
+                time: metadata.timestamp.time,
+                date: metadata.timestamp.date,
+                checksum: CRC<UInt32>.checksum(data, .v42),
+                compressed: stored.count,
+                size: data.count,
+                offset: 0,
+                attributes: attributes,
+                name: path.utf8.map(Byte.init(bitPattern:)),
+                comment: metadata.comment.utf8.map(Byte.init(bitPattern:)),
+                modified: modified,
+                fields: metadata.fields
+            ),
+            data: stored
+        )
     }
 }

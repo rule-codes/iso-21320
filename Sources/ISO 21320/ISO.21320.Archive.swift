@@ -1,4 +1,4 @@
-internal import Byte
+public import Byte
 import IETF_RFC_1951
 
 extension ISO.`21320` {
@@ -7,11 +7,11 @@ extension ISO.`21320` {
 
         private var entries: [Entry]
 
-        private var size: (local: Int, central: Int)
+        private var comment: [Byte]
 
         public init() {
             self.entries = []
-            self.size = (0, 0)
+            self.comment = []
         }
     }
 }
@@ -21,96 +21,82 @@ extension ISO.`21320`.Archive {
     public mutating func add(
         path: ISO.`21320`.Name,
         data: [UInt8],
-        compression: ISO.`21320`.Compression.Setting = .enabled
+        compression: ISO.`21320`.Compression.Setting = .enabled,
+        metadata: ISO.`21320`.Metadata? = nil
     ) throws(ISO.`21320`.Archive.Error) {
         let length = path.length
         guard length <= Int(UInt16.max) else { throw .path(length: length) }
-        guard entries.count < Int(UInt16.max) - 1 else { throw .entries(count: entries.count + 1) }
-        guard data.count < Int(UInt32.max) else { throw .entry(size: data.count) }
-        let entry = Entry(
-            path: path,
-            uncompressedData: data,
-            compression: compression
-        )
-        let stored = entry.compressedData.count
-        guard stored < Int(UInt32.max) else { throw .entry(size: stored) }
-        let local = size.local + 30 + length + stored
-        let central = size.central + 46 + length
-        guard local < Int(UInt32.max), central < Int(UInt32.max) else { throw .archive(size: local + central + 22) }
-        size = (local, central)
+        let metadata: ISO.`21320`.Metadata =
+            if let metadata { metadata } else { try Self.metadata(for: path) }
+        let remark = metadata.comment.utf8.count
+        guard remark <= Int(UInt16.max) else { throw .comment(length: remark) }
+        for field in metadata.fields
+        where field.identifier == ISO.`21320`.Field.zip64 || field.identifier == ISO.`21320`.Field.timestamp {
+            throw .field(identifier: field.identifier)
+        }
+        var modified: Int32?
+        if let instant = metadata.modified {
+            guard let seconds = Int32(exactly: instant.seconds) else { throw .modified(seconds: instant.seconds) }
+            modified = seconds
+        }
+        let entry = Entry(path: path, data: data, compression: compression, metadata: metadata, modified: modified)
+        let extra = entry.record.extraLength
+        guard extra <= Int(UInt16.max) else { throw .fields(length: extra) }
         entries.append(entry)
     }
 
     public mutating func add(
         path: ISO.`21320`.Name,
         content: String,
-        compression: ISO.`21320`.Compression.Setting = .enabled
+        compression: ISO.`21320`.Compression.Setting = .enabled,
+        metadata: ISO.`21320`.Metadata? = nil
     ) throws(ISO.`21320`.Archive.Error) {
-        try add(path: path, data: Array(content.utf8), compression: compression)
+        try add(path: path, data: Array(content.utf8), compression: compression, metadata: metadata)
+    }
+
+    public mutating func annotate(_ comment: [Byte]) throws(ISO.`21320`.Archive.Error) {
+        guard comment.count <= Int(UInt16.max) else { throw .comment(length: comment.count) }
+        let signature: [Byte] = [0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) }
+        for start in comment.indices where comment[start...].starts(with: signature) { throw .signature }
+        self.comment = comment
     }
 
     public consuming func finalize() -> [UInt8] {
         var output: [UInt8] = []
-        output.reserveCapacity(size.local + size.central + 22)
+        var records: [ISO.`21320`.Archive.Record] = []
+        records.reserveCapacity(entries.count)
 
         for entry in entries {
-            entry.writeLocalHeader(to: &output)
-            output.append(contentsOf: entry.compressedData)
+            var record = entry.record
+            record.offset = output.count
+            record.writeLocal(to: &output)
+            output.append(contentsOf: entry.data)
+            records.append(record)
         }
 
-        let centralDirectoryOffset = UInt32(output.count)
+        let start = output.count
+        for record in records { record.writeCentral(to: &output) }
 
-        var localOffset: UInt32 = 0
-        for entry in entries {
-            entry.writeCentralHeader(localOffset: localOffset, to: &output)
-            localOffset += UInt32(30 + entry.path.length + entry.compressedData.count)
-        }
-
-        writeEndOfCentralDirectory(
-            entryCount: UInt16(entries.count),
-            centralDirectorySize: UInt32(output.count) - centralDirectoryOffset,
-            centralDirectoryOffset: centralDirectoryOffset,
-            to: &output
-        )
+        ISO.`21320`.Archive.End(count: records.count, size: output.count - start, offset: start)
+            .write(comment: comment.map(\.underlying), to: &output)
 
         return output
     }
-}
 
-extension ISO.`21320`.Archive {
-    func writeEndOfCentralDirectory(
-        entryCount: UInt16,
-        centralDirectorySize: UInt32,
-        centralDirectoryOffset: UInt32,
-        to output: inout [UInt8]
-    ) {
-
-        output.append(contentsOf: [0x50, 0x4B, 0x05, 0x06])
-
-        writeUInt16(0, to: &output)
-
-        writeUInt16(0, to: &output)
-
-        writeUInt16(entryCount, to: &output)
-
-        writeUInt16(entryCount, to: &output)
-
-        writeUInt32(centralDirectorySize, to: &output)
-
-        writeUInt32(centralDirectoryOffset, to: &output)
-
-        writeUInt16(0, to: &output)
+    private static func metadata(
+        for path: ISO.`21320`.Name
+    ) throws(ISO.`21320`.Archive.Error) -> ISO.`21320`.Metadata {
+        let mode =
+            path.namesDirectory
+            ? ISO.`21320`.Mode(kind: .directory, permissions: 0o755)
+            : ISO.`21320`.Mode(kind: .file, permissions: 0o644)
+        do throws(ISO.`21320`.Timestamp.Error) {
+            return ISO.`21320`.Metadata(
+                timestamp: try ISO.`21320`.Timestamp(date: 0x0021, time: 0),
+                mode: mode
+            )
+        } catch {
+            throw .timestamp(error)
+        }
     }
-}
-
-func writeUInt16(_ value: UInt16, to output: inout [UInt8]) {
-    output.append(UInt8(value & 0xFF))
-    output.append(UInt8((value >> 8) & 0xFF))
-}
-
-func writeUInt32(_ value: UInt32, to output: inout [UInt8]) {
-    output.append(UInt8(value & 0xFF))
-    output.append(UInt8((value >> 8) & 0xFF))
-    output.append(UInt8((value >> 16) & 0xFF))
-    output.append(UInt8((value >> 24) & 0xFF))
 }

@@ -13,7 +13,13 @@ extension ISO.`21320`.Archive.Directory {
 
         case zip64
 
+        case disks
+
         case name([Byte])
+
+        case extra(path: ISO.`21320`.Name)
+
+        case contradiction(path: ISO.`21320`.Name, header: ISO.`21320`.Archive.Directory.Header)
 
         case encrypted(path: ISO.`21320`.Name)
 

@@ -30,6 +30,8 @@ extension ISO.`21320`.Name {
 
     public var length: Int { rawValue.utf8.count }
 
+    var namesDirectory: Bool { rawValue.utf8.last == UInt8(ascii: "/") }
+
     var isASCII: Bool { rawValue.utf8.allSatisfy { $0 < 0x80 } }
 }
 

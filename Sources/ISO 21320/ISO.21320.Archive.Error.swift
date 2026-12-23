@@ -4,11 +4,17 @@ extension ISO.`21320`.Archive {
 
         case path(length: Int)
 
-        case entry(size: Int)
+        case comment(length: Int)
 
-        case entries(count: Int)
+        case signature
 
-        case archive(size: Int)
+        case fields(length: Int)
+
+        case field(identifier: UInt16)
+
+        case modified(seconds: Int64)
+
+        case timestamp(ISO.`21320`.Timestamp.Error)
     }
 }
 
