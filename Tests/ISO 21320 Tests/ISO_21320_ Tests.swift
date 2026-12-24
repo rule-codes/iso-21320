@@ -13,7 +13,7 @@ extension `ISO_21320_ Tests` {
 
         @Test
         func `Empty archive`() {
-            let archive = ISO.`21320`.Archive()
+            let archive = ISO.`21320`.`1`.Archive()
             let bytes = archive.finalize()
 
             #expect(bytes.count >= 22)
@@ -24,7 +24,7 @@ extension `ISO_21320_ Tests` {
 
         @Test
         func `Archive with stored file`() throws {
-            var archive = ISO.`21320`.Archive()
+            var archive = ISO.`21320`.`1`.Archive()
             try archive.add(path: "test.txt", content: "Hello", compression: .disabled)
             let bytes = archive.finalize()
 
@@ -38,7 +38,7 @@ extension `ISO_21320_ Tests` {
 
         @Test
         func `Archive with compressed file`() throws {
-            var archive = ISO.`21320`.Archive()
+            var archive = ISO.`21320`.`1`.Archive()
 
             let content = String(repeating: "Hello World! ", count: 100)
             try archive.add(path: "test.txt", content: content, compression: .enabled)
@@ -49,13 +49,13 @@ extension `ISO_21320_ Tests` {
 
         @Test
         func `A name prints as its path`() {
-            let name: ISO.`21320`.Name = "word/document.xml"
+            let name: ISO.`21320`.`1`.Name = "word/document.xml"
             #expect("\(name)" == "word/document.xml")
         }
 
         @Test
         func `EPUB mimetype first`() throws {
-            var archive = ISO.`21320`.Archive()
+            var archive = ISO.`21320`.`1`.Archive()
             try archive.add(path: "mimetype", content: "application/epub+zip", compression: .disabled)
             try archive.add(path: "META-INF/container.xml", content: "<xml/>", compression: .enabled)
             let bytes = archive.finalize()

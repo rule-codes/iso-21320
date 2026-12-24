@@ -19,7 +19,7 @@ For directories and files, ask for the trait `FileSystem`:
 ## Products
 
 - `ISO 21320` (library)
-- `ISO 21320 File System` (library, trait `FileSystem`): `ISO.21320.Archive.pack(_:into:)` makes an archive from a file or a directory tree; `ISO.21320.Archive.unpack(_:into:)` unpacks one without writing outside the folder.
+- `ISO 21320 File System` (library, trait `FileSystem`): `ISO.21320.1.Archive.pack(_:into:)` makes an archive from a file or a directory tree; `ISO.21320.1.Archive.unpack(_:into:)` unpacks one without writing outside the folder.
 
 ## Platforms
 
