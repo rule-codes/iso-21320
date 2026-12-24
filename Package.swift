@@ -28,10 +28,12 @@ let package = Package(
             url: "https://github.com/rule-codes/binary",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/crc", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1951", branch: "main"),
         .package(url: "https://github.com/rule-codes/calendar", branch: "main", traits: ["Gregorian"]),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
+        .package(url: "https://github.com/rule-codes/stream", branch: "main"),
     ],
     targets: [
         .target(
@@ -44,10 +46,12 @@ let package = Package(
                 ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Binary", package: "binary"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "CRC", package: "crc"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
                 .product(name: "Calendar Gregorian", package: "calendar"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Stream", package: "stream"),
             ]
         ),
         .testTarget(
@@ -55,6 +59,7 @@ let package = Package(
             dependencies: [
                 .target(name: "ISO 21320"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Stream", package: "stream"),
             ]
         ),
     ],

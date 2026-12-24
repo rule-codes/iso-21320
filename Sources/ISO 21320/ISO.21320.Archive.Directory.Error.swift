@@ -29,6 +29,8 @@ extension ISO.`21320`.Archive.Directory {
 
         case size(expected: Int, found: Int)
 
+        case limit(path: ISO.`21320`.Name, size: Int)
+
         case checksum(expected: UInt32, found: UInt32)
     }
 }

@@ -30,6 +30,12 @@ extension `ISO.21320.Entry Metadata Tests` {
         return archive.finalize().map(Byte.init(bitPattern:))
     }
 
+    static func end(of bytes: [Byte]) throws(Directory.Error) -> ISO.`21320`.Archive.End {
+        var listing = Directory.Listing(count: bytes.count)
+        while let range = listing.wanted, listing.end.offset == 0 { try listing.take(Array(bytes[range])) }
+        return listing.end
+    }
+
     static func rewritten(_ directory: Directory) throws -> [Byte] {
         var archive = ISO.`21320`.Archive()
         for entry in directory.entries {
@@ -118,6 +124,7 @@ extension `ISO.21320.Entry Metadata Tests`.Test.Unit {
             compressed: 5_000_000_000,
             size: 6_000_000_000,
             offset: 7_000_000_000,
+            hints: 1,
             attributes: 0,
             name: Tests.bytes("big"),
             comment: [],
@@ -138,10 +145,13 @@ extension `ISO.21320.Entry Metadata Tests`.Test.Unit {
         var output: [UInt8] = []
         end.write(comment: [], to: &output)
         #expect(output.count == 56 + 20 + 22)
-        var bytes = output.map(Byte.init(bitPattern:))
-        for index in (64..<72) { bytes[index] = Tests.byte(0) }
-        let read = try Tests.Directory.summary(in: bytes, at: bytes.count - 22)
-        #expect(read == end)
+        let bytes = output.map(Byte.init(bitPattern:))
+        var listing = Tests.Directory.Listing(count: 5_000_000_200 + bytes.count)
+        try listing.take(bytes)
+        #expect(listing.wanted == 5_000_000_200..<5_000_000_256)
+        try listing.take(Array(bytes.prefix(56)))
+        #expect(listing.wanted == 5_000_000_000..<5_000_000_200)
+        #expect(listing.end == end)
     }
 
     @Test func `end records that fit stay the 32-bit ones`() {
@@ -206,7 +216,7 @@ extension `ISO.21320.Entry Metadata Tests`.Test.`Edge Case` {
         var bytes = try Tests.written { archive throws(ISO.`21320`.Archive.Error) in
             try archive.add(path: "é", data: [], compression: .disabled)
         }
-        let central = try Tests.Directory.summary(in: bytes, at: try Tests.Directory.end(in: bytes)).offset
+        let central = try Tests.end(of: bytes).offset
         bytes[7] = Tests.byte(0)
         bytes[central + 9] = Tests.byte(0)
         #expect(try Tests.Directory(bytes).entries.map(\.path) == ["é"])
@@ -214,7 +224,7 @@ extension `ISO.21320.Entry Metadata Tests`.Test.`Edge Case` {
 
     @Test func `an unmarked name in code page 437 is refused with its bytes`() throws {
         var bytes = `ISO.21320.Fixtures`.python
-        let central = try Tests.Directory.summary(in: bytes, at: try Tests.Directory.end(in: bytes)).offset
+        let central = try Tests.end(of: bytes).offset
         bytes[30] = Tests.byte(0x82)
         bytes[central + 46] = Tests.byte(0x82)
         #expect(throws: Tests.Directory.Error.name([Tests.byte(0x82)] + Tests.bytes(".txt"))) {
@@ -258,7 +268,7 @@ extension `ISO.21320.Entry Metadata Tests`.Test.Integration {
                 try archive.add(path: ISO.`21320`.Name("\(index)"), data: [], compression: .disabled)
             }
         }
-        let end = try Tests.Directory.end(in: bytes)
+        let end = try #require(Tests.Directory.ends(in: bytes).last)
         #expect(Tests.Directory.integer(in: bytes, at: end + 10) as UInt16? == .max)
         #expect(Tests.Directory.integer(in: bytes, at: end - 20) as UInt32? == 0x0706_4B50)
         let directory = try Tests.Directory(bytes)

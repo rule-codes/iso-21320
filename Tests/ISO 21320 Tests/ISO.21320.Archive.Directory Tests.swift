@@ -142,7 +142,7 @@ extension `ISO.21320.Archive.Directory Tests`.Test.`Edge Case` {
             try archive.add(path: "plain.txt", data: [], compression: .disabled)
         }
         let name = (first: "café.txt".utf8.count, second: "plain.txt".utf8.count)
-        let central = try ISO.`21320`.Archive.Directory.end(in: bytes) - 2 * 46 - name.first - name.second
+        let central = try #require(ISO.`21320`.Archive.Directory.ends(in: bytes).last) - 2 * 46 - name.first - name.second
         let flags: [UInt16?] = [
             ISO.`21320`.Archive.Directory.integer(in: bytes, at: 6),
             ISO.`21320`.Archive.Directory.integer(in: bytes, at: 30 + name.first + 6),

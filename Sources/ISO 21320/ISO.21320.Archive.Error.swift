@@ -14,6 +14,8 @@ extension ISO.`21320`.Archive {
 
         case modified(seconds: Int64)
 
+        case unfinished
+
         case timestamp(ISO.`21320`.Timestamp.Error)
     }
 }

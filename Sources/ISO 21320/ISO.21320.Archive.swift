@@ -1,5 +1,4 @@
 public import Byte
-import IETF_RFC_1951
 
 extension ISO.`21320` {
 
@@ -24,25 +23,7 @@ extension ISO.`21320`.Archive {
         compression: ISO.`21320`.Compression.Setting = .enabled,
         metadata: ISO.`21320`.Metadata? = nil
     ) throws(ISO.`21320`.Archive.Error) {
-        let length = path.length
-        guard length <= Int(UInt16.max) else { throw .path(length: length) }
-        let metadata: ISO.`21320`.Metadata =
-            if let metadata { metadata } else { try Self.metadata(for: path) }
-        let remark = metadata.comment.utf8.count
-        guard remark <= Int(UInt16.max) else { throw .comment(length: remark) }
-        for field in metadata.fields
-        where field.identifier == ISO.`21320`.Field.zip64 || field.identifier == ISO.`21320`.Field.timestamp {
-            throw .field(identifier: field.identifier)
-        }
-        var modified: Int32?
-        if let instant = metadata.modified {
-            guard let seconds = Int32(exactly: instant.seconds) else { throw .modified(seconds: instant.seconds) }
-            modified = seconds
-        }
-        let entry = Entry(path: path, data: data, compression: compression, metadata: metadata, modified: modified)
-        let extra = entry.record.extraLength
-        guard extra <= Int(UInt16.max) else { throw .fields(length: extra) }
-        entries.append(entry)
+        entries.append(try Entry(path: path, data: data, compression: compression, metadata: metadata))
     }
 
     public mutating func add(
@@ -54,36 +35,47 @@ extension ISO.`21320`.Archive {
         try add(path: path, data: Array(content.utf8), compression: compression, metadata: metadata)
     }
 
+    public mutating func copy(
+        _ entry: ISO.`21320`.Archive.Directory.Entry,
+        from directory: ISO.`21320`.Archive.Directory
+    ) throws(ISO.`21320`.Archive.Failure<Never, Never>) {
+        let local: (fields: [ISO.`21320`.Field], data: Range<Int>)
+        do throws(ISO.`21320`.Archive.Directory.Error) { local = try directory.local(entry) } catch { throw .directory(error) }
+        do throws(ISO.`21320`.Archive.Error) {
+            try Record.check(entry.record.stated)
+            try Record.check(local.fields)
+        } catch {
+            throw .archive(error)
+        }
+        let data = directory.bytes[local.data].map(\.underlying)
+        entries.append(Entry(record: entry.record.copied, fields: local.fields, data: data))
+    }
+
     public mutating func annotate(_ comment: [Byte]) throws(ISO.`21320`.Archive.Error) {
-        guard comment.count <= Int(UInt16.max) else { throw .comment(length: comment.count) }
-        let signature: [Byte] = [0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) }
-        for start in comment.indices where comment[start...].starts(with: signature) { throw .signature }
+        try Self.check(comment: comment)
         self.comment = comment
     }
 
     public consuming func finalize() -> [UInt8] {
         var output: [UInt8] = []
-        var records: [ISO.`21320`.Archive.Record] = []
-        records.reserveCapacity(entries.count)
-
+        var layout = Layout()
+        layout.records.reserveCapacity(entries.count)
         for entry in entries {
-            var record = entry.record
-            record.offset = output.count
-            record.writeLocal(to: &output)
+            layout.place(entry.record, fields: entry.fields, in: &output)
             output.append(contentsOf: entry.data)
-            records.append(record)
         }
-
-        let start = output.count
-        for record in records { record.writeCentral(to: &output) }
-
-        ISO.`21320`.Archive.End(count: records.count, size: output.count - start, offset: start)
-            .write(comment: comment.map(\.underlying), to: &output)
-
+        for record in layout.records { record.writeCentral(to: &output) }
+        layout.end(size: output.count - layout.offset).write(comment: comment.map(\.underlying), to: &output)
         return output
     }
 
-    private static func metadata(
+    static func check(comment: [Byte]) throws(ISO.`21320`.Archive.Error) {
+        guard comment.count <= Int(UInt16.max) else { throw .comment(length: comment.count) }
+        let signature: [Byte] = [0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) }
+        for start in comment.indices where comment[start...].starts(with: signature) { throw .signature }
+    }
+
+    static func metadata(
         for path: ISO.`21320`.Name
     ) throws(ISO.`21320`.Archive.Error) -> ISO.`21320`.Metadata {
         let mode =

@@ -8,38 +8,38 @@ extension ISO.`21320`.Archive.Directory {
 
         public let compression: ISO.`21320`.Compression.Method
 
-        public let checksum: UInt32
-
-        public let size: Int
-
-        public let modified: Time.Instant?
-
-        public let mode: ISO.`21320`.Mode?
-
         public let comment: String
 
-        public let fields: [ISO.`21320`.Field]
-
-        let date: UInt16
-
-        let time: UInt16
-
-        let isMarkedDirectory: Bool
-
-        let range: Range<Int>
+        let record: ISO.`21320`.Archive.Record
     }
 }
 
 extension ISO.`21320`.Archive.Directory.Entry {
 
+    public var checksum: UInt32 { record.checksum }
+
+    public var size: Int { record.size }
+
+    public var modified: Time.Instant? {
+        record.modified.map { Time.Instant(secondsSinceUnixEpoch: Int64($0)) }
+    }
+
+    public var mode: ISO.`21320`.Mode? {
+        let host = record.made >> 8
+        let mode = UInt16(truncatingIfNeeded: record.attributes >> 16)
+        return (host == 3 || host == 19) && mode != 0 ? ISO.`21320`.Mode(rawValue: mode) : nil
+    }
+
+    public var fields: [ISO.`21320`.Field] { record.fields }
+
     public var kind: ISO.`21320`.Mode.Kind {
         if let kind = mode?.kind { return kind }
-        return isMarkedDirectory || path.namesDirectory ? .directory : .file
+        return record.attributes & 0x10 != 0 || path.namesDirectory ? .directory : .file
     }
 
     public var timestamp: ISO.`21320`.Timestamp {
         get throws(ISO.`21320`.Timestamp.Error) {
-            try ISO.`21320`.Timestamp(date: date, time: time)
+            try ISO.`21320`.Timestamp(date: record.date, time: record.time)
         }
     }
 
