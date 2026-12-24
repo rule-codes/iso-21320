@@ -3,7 +3,7 @@ import _Concurrency
 
 extension Array where Element == Byte {
 
-    static func filled<Value, Failure: Swift::Error>(
+    package static func filled<Value, Failure: Swift::Error>(
         capacity: Int,
         _ body: (inout OutputSpan<Byte>) async throws(Failure) -> Value
     ) async throws(Failure) -> (bytes: [Byte], value: Value) {

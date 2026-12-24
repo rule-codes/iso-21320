@@ -20,6 +20,8 @@ extension ISO.`21320`.Archive.Directory.Entry {
 
     public var size: Int { record.size }
 
+    public var compressedSize: Int { record.compressed }
+
     public var modified: Time.Instant? {
         record.modified.map { Time.Instant(secondsSinceUnixEpoch: Int64($0)) }
     }

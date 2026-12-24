@@ -11,9 +11,15 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/iso-21320", branch: "main")`
 - `.product(name: "ISO 21320", package: "iso-21320")`
 
+For directories and files, ask for the trait `FileSystem`:
+
+- `.package(url: "https://github.com/rule-codes/iso-21320", branch: "main", traits: ["FileSystem"])`
+- `.product(name: "ISO 21320 File System", package: "iso-21320")`
+
 ## Products
 
 - `ISO 21320` (library)
+- `ISO 21320 File System` (library, trait `FileSystem`): `ISO.21320.Archive.pack(_:into:)` makes an archive from a file or a directory tree; `ISO.21320.Archive.unpack(_:into:)` unpacks one without writing outside the folder.
 
 ## Platforms
 
