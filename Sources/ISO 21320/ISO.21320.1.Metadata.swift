@@ -1,7 +1,9 @@
+import Product_Macro
 public import Time
 
 extension ISO.`21320`.`1` {
 
+    @Memberwise
     @frozen public struct Metadata: Hashable {
 
         public var timestamp: ISO.`21320`.`1`.Timestamp
@@ -10,22 +12,8 @@ extension ISO.`21320`.`1` {
 
         public var mode: ISO.`21320`.`1`.Mode?
 
-        public var comment: String
+        public var comment: String = ""
 
-        public var fields: [ISO.`21320`.`1`.Field]
-
-        public init(
-            timestamp: ISO.`21320`.`1`.Timestamp,
-            modified: Time.Instant? = nil,
-            mode: ISO.`21320`.`1`.Mode? = nil,
-            comment: String = "",
-            fields: [ISO.`21320`.`1`.Field] = []
-        ) {
-            self.timestamp = timestamp
-            self.modified = modified
-            self.mode = mode
-            self.comment = comment
-            self.fields = fields
-        }
+        public var fields: [ISO.`21320`.`1`.Field] = []
     }
 }
