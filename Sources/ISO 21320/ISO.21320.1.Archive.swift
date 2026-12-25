@@ -71,8 +71,10 @@ extension ISO.`21320`.`1`.Archive {
 
     static func check(comment: [Byte]) throws(ISO.`21320`.`1`.Archive.Error) {
         guard comment.count <= Int(UInt16.max) else { throw .comment(length: comment.count) }
-        let signature: [Byte] = [0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) }
-        for start in comment.indices where comment[start...].starts(with: signature) { throw .signature }
+        typealias Directory = ISO.`21320`.`1`.Archive.Directory
+        for start in comment.indices where Directory.integer(in: comment, at: start) as UInt32? == Directory.signature.end {
+            throw .signature
+        }
     }
 
     static func metadata(
