@@ -4,6 +4,7 @@ import Time
 
 extension ISO.`21320`.`1`.Archive.Directory {
 
+    // SOURCE: PKWARE APPNOTE 4.3, the signature of each record.
     static let signature = (
         central: UInt32(0x0201_4B50),
         local: UInt32(0x0403_4B50),
@@ -15,6 +16,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
     static let length = (end: 22, central: 46, local: 30, wide: 56, locator: 20)
 
+    // SOURCE: PKWARE APPNOTE 4.3.16, the end record is found before a comment of at most 65,535 bytes.
     static func ends(in tail: [Byte]) -> (exact: Int?, last: Int?) {
         guard tail.count >= length.end else { return (nil, nil) }
         let last = tail.count - length.end
@@ -41,6 +43,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return whole <= bytes.count - header ? whole : nil
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.12, the central directory file header, read.
     static func record(
         in bytes: [Byte],
         at position: inout Int
@@ -98,6 +101,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         )
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.7, the length of a local file header.
     static func headerLength(in fixed: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Int {
         let found: UInt32 = try field(in: fixed, at: 0)
         guard found == signature.local else { throw .signature(expected: signature.local, found: found) }
@@ -106,6 +110,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return length.local + Int(name) + Int(extra)
     }
 
+    // SOURCE: PKWARE APPNOTE 4.5.1, each extra field is an identifier, a size and that many bytes.
     static func fields(_ extra: [Byte], path: ISO.`21320`.`1`.Name) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> [ISO.`21320`.`1`.Field] {
         var fields: [ISO.`21320`.`1`.Field] = []
         var position = 0
@@ -120,6 +125,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return fields
     }
 
+    // SOURCE: PKWARE APPNOTE 4.5.3, the ZIP64 values stand in order, only for fields that defer.
     static func widened(_ value: UInt32, from wide: inout ArraySlice<Byte>) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Int {
         guard value == .max else { return try position(value) }
         guard wide.count >= 8, let number = UInt64(bytes: wide.prefix(8)) else { throw .zip64 }
@@ -146,6 +152,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return Array(bytes[offset..<offset + count])
     }
 
+    // SOURCE: PKWARE APPNOTE appendix D departed from: unflagged names are read as UTF-8, not code page 437.
     static func text(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> String {
         guard let text = String(validating: bytes.lazy.map(\.underlying), as: UTF8.self) else {
             throw .name(bytes)

@@ -22,10 +22,12 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
 
     public var compressedSize: Int { record.compressed }
 
+    // SOURCE: PKWARE APPNOTE 4.6.1 lists 0x5455; the layout of the Unix time is Info-ZIP's.
     public var modified: Time.Instant? {
         record.modified.map { Time.Instant(secondsSinceUnixEpoch: Int64($0)) }
     }
 
+    // SOURCE: PKWARE APPNOTE 4.4.15 leaves attributes to the host; the Unix mode is Info-ZIP's use.
     public var mode: ISO.`21320`.`1`.Mode? {
         let host = record.made >> 8
         let mode = UInt16(truncatingIfNeeded: record.attributes >> 16)

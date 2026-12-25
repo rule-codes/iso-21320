@@ -33,11 +33,13 @@ extension ISO.`21320`.`1`.Archive.Record {
 
     private var isDeferred: Bool { flags & Self.deferred != 0 }
 
+    // SOURCE: PKWARE APPNOTE 4.4.3, the version needed to extract: 1.0, 2.0 or 4.5.
     private var version: UInt16 {
         if isWide || isDeferred { return 45 }
         return method == 0 && name.last != Byte(bitPattern: UInt8(ascii: "/")) ? 10 : 20
     }
 
+    // SOURCE: PKWARE APPNOTE 4.5.1 and 4.5.3, extra field framing and the ZIP64 extended information.
     func extra(wide: [Int], fields: [ISO.`21320`.`1`.Field]) -> [UInt8] {
         var extra: [UInt8] = []
         if !wide.isEmpty {
@@ -70,6 +72,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         guard length <= Int(UInt16.max) else { throw .fields(length: length) }
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.7, the local file header.
     func writeLocal(fields: [ISO.`21320`.`1`.Field], to output: inout [UInt8]) {
         let wide = isDeferred || Self.isWide(size) || Self.isWide(compressed)
         let extra = extra(wide: wide ? [size, compressed] : [], fields: fields)
@@ -88,6 +91,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         output.append(contentsOf: extra)
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.12, the central directory file header.
     func writeCentral(to output: inout [UInt8]) {
         let extra = extra(wide: [size, compressed, offset].filter(Self.isWide), fields: stated)
         output.append(little: ISO.`21320`.`1`.Archive.Directory.signature.central)
@@ -136,6 +140,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         }
         let isASCII = path.isASCII && metadata.comment.utf8.allSatisfy { $0 < 0x80 }
         self.init(
+            // SOURCE: PKWARE APPNOTE 4.4.2 and 4.4.4: version made by (host), and bit 11 for UTF-8.
             made: metadata.mode == nil ? 0x001E : 0x031E,
             flags: isASCII ? 0 : 0x0800,
             method: ISO.`21320`.`1`.Compression.Method.stored.rawValue,
@@ -146,6 +151,7 @@ extension ISO.`21320`.`1`.Archive.Record {
             size: 0,
             offset: 0,
             hints: 0,
+            // SOURCE: PKWARE APPNOTE 4.4.15: 0x10 is the MS-DOS directory bit, the high half is Info-ZIP's Unix mode.
             attributes: (path.namesDirectory ? 0x10 : 0) | UInt32(metadata.mode?.rawValue ?? 0) << 16,
             name: path.utf8.map(Byte.init(bitPattern:)),
             comment: metadata.comment.utf8.map(Byte.init(bitPattern:)),
@@ -161,6 +167,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         return record
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.9, the data descriptor: its signature and, in ZIP64, 8-byte sizes.
     func writeDescriptor(to output: inout [UInt8]) {
         output.append(little: ISO.`21320`.`1`.Archive.Directory.signature.descriptor)
         output.append(little: checksum)

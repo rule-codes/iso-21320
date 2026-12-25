@@ -46,6 +46,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return (try entry.check(header), try entry.data(after: length, in: bytes.count))
     }
 
+    // SOURCE: PKWARE APPNOTE 4.4.4 and 4.4.5: bit 0 marks encryption; the numbers of the methods.
     static func entry(
         in bytes: [Byte],
         at position: inout Int

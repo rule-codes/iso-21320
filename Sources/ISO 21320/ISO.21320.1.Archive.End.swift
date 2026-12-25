@@ -9,10 +9,12 @@ extension ISO.`21320`.`1`.Archive {
 
 extension ISO.`21320`.`1`.Archive.End {
 
+    // SOURCE: PKWARE APPNOTE 4.4.1.4, a value too large for its field sends the reader to ZIP64.
     var isWide: Bool {
         count >= Int(UInt16.max) || [size, offset].contains(where: ISO.`21320`.`1`.Archive.Record.isWide)
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.14 to 4.3.16, the ZIP64 end record, its locator and the end record.
     func write(comment: [UInt8], to output: inout [UInt8]) {
         if isWide {
             let record = offset + size

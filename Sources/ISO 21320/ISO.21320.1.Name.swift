@@ -28,6 +28,7 @@ extension ISO.`21320`.`1`.Name: CustomStringConvertible {
 
 extension ISO.`21320`.`1`.Name {
 
+    // SOURCE: PKWARE APPNOTE 4.4.10 and 4.4.17, the file name and its length in bytes.
     public var length: Int { rawValue.utf8.count }
 
     var namesDirectory: Bool { rawValue.utf8.last == UInt8(ascii: "/") }

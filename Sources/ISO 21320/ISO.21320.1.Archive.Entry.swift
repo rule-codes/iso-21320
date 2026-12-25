@@ -28,6 +28,7 @@ extension ISO.`21320`.`1`.Archive.Entry {
                 record.method = ISO.`21320`.`1`.Compression.Method.deflate.rawValue
             }
         }
+        // SOURCE: PKWARE APPNOTE 4.4.7, the CRC-32 of the uncompressed data.
         record.checksum = CRC<UInt32>.checksum(data, .v42)
         record.compressed = stored.count
         record.size = data.count

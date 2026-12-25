@@ -2,6 +2,7 @@ import Byte
 
 extension ISO.`21320`.`1`.Archive.Directory.Entry {
 
+    // SOURCE: PKWARE APPNOTE 4.4.4, bit 3: a local header may state zero checksum and sizes.
     func check(
         _ header: [Byte]
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> [ISO.`21320`.`1`.Field] {

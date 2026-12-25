@@ -40,6 +40,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
         }
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.15 and 4.3.16, the end record and the ZIP64 locator, read.
     private mutating func takeTail(_ tail: [Byte], isShort: Bool) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         let ends = Directory.ends(in: tail)
         if isShort, ends.exact.map({ $0 < Directory.length.locator }) ?? true {
@@ -73,6 +74,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
         wanted = record..<record + Directory.length.wide
     }
 
+    // SOURCE: PKWARE APPNOTE 4.3.14, the ZIP64 end of central directory record, read.
     private mutating func takeWide(_ record: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         let found: UInt32 = try Directory.field(in: record, at: 0)
         guard found == Directory.signature.wide else {

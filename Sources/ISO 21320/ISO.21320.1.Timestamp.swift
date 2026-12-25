@@ -23,6 +23,7 @@ extension ISO.`21320`.`1`.Timestamp {
 
     static let years = 1980...2107
 
+    // SOURCE: PKWARE APPNOTE 4.4.6, MS-DOS date and time: two-second steps from 1980, no zone.
     public init(date: UInt16, time: UInt16) throws(ISO.`21320`.`1`.Timestamp.Error) {
         let moment: Calendar.Moment<Calendar.Gregorian.Date>
         do throws(Calendar.Gregorian.Moment.Error) {
