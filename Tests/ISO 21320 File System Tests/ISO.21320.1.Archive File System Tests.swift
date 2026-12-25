@@ -3,6 +3,8 @@
     import File_System
     import File_System_Test_Support
     import Process
+    import Stream
+    import Synchronization
     import Testing
 
     import ISO_21320
@@ -20,6 +22,23 @@
         typealias Archive = ISO.`21320`.`1`.Archive
 
         typealias Reason = Archive.Unpacking.Error<Archive.Disk.Error>
+
+        final class Written: Sendable {
+            // SAFETY: The test and the stream it handed over share these bytes, and a stream may write from any task.
+            let bytes = Mutex<[Byte]>([])
+        }
+
+        struct Collecting: Stream.Writer {
+            let written: Written
+
+            mutating func write(_ piece: Span<Byte>) async throws(Never) {
+                written.bytes.withLock { bytes in for index in piece.indices { bytes.append(piece[index]) } }
+            }
+
+            consuming func finish(_ piece: Span<Byte>, _ end: Void) async throws(Never) { await write(piece) }
+
+            consuming func close() async {}
+        }
 
         static let moment: Int64 = 1_700_000_000
 
@@ -196,6 +215,26 @@
                 try await Tests.Archive.pack(tree, into: first)
                 try await Tests.Archive.pack(tree, into: second)
                 #expect(try File.System.Read.Full.bytes(at: first) == File.System.Read.Full.bytes(at: second))
+            }
+        }
+
+        @Test func `a folder is added to an archive beside other entries`() async throws {
+            try await File.Directory.temporary { directory in
+                let tree = try Tests.child(directory.path, "tree")
+                try Tests.tree(tree)
+                let written = Tests.Written()
+                var writer = Tests.Archive.Writer(Tests.Collecting(written: written))
+                try await writer.add(path: "mimetype", data: Array("text".utf8), compression: .disabled)
+                let names = try await writer.add(contentsOf: tree)
+                try await writer.finish()
+                let zip = try Tests.child(directory.path, "a.zip")
+                try File.System.Write.Streaming.write(written.bytes.withLock { $0 }, to: zip)
+                let out = try Tests.child(directory.path, "out")
+                try await Tests.Archive.unpack(zip, into: out)
+                #expect(names.count == 8)
+                #expect(try Tests.names(out) == (Tests.names(tree) + ["mimetype"]).sorted())
+                #expect(try Tests.text(Tests.child(out, "mimetype")) == "text")
+                #expect(try Tests.text(Tests.child(out, "sub/deep/big.txt")) == Tests.text(Tests.child(tree, "sub/deep/big.txt")))
             }
         }
 
@@ -379,6 +418,27 @@
                 #expect(try Tests.names(out) == ["good"])
             }
         }
+
+        #if os(Linux)
+            @Test func `a folder with a name that is not text is refused, not packed without it`() async throws {
+                try await File.Directory.temporary { directory in
+                    let tree = try Tests.child(directory.path, "tree")
+                    try File.System.Create.Directory.create(at: tree)
+                    try Tests.shell("touch \"\(tree)/$(printf '\\377')\"")
+                    let zip = try Tests.child(directory.path, "a.zip")
+                    do throws(Tests.Archive.Packing.Error<File.System.Write.Streaming.Error>) {
+                        try await Tests.Archive.pack(tree, into: zip)
+                        Issue.record("packed a folder with an unreadable name")
+                    } catch {
+                        guard case .listing = error else {
+                            Issue.record("\(error)")
+                            return
+                        }
+                    }
+                    #expect(!File.System.Stat.exists(at: zip))
+                }
+            }
+        #endif
 
         @Test func `a cancelled unpacking or packing leaves nothing`() async throws {
             try await File.Directory.temporary { directory in

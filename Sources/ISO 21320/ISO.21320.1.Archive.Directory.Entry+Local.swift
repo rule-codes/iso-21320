@@ -27,7 +27,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
         let narrow: (compressed: UInt32, size: UInt32) = (
             try Directory.field(in: header, at: 18), try Directory.field(in: header, at: 22)
         )
-        var wide = fields.first { $0.identifier == ISO.`21320`.`1`.Field.zip64 }?.bytes[...] ?? []
+        var wide = ArraySlice(fields.first { $0.identifier == ISO.`21320`.`1`.Field.zip64 }?.bytes ?? [])
         let size = try Directory.widened(narrow.size, from: &wide)
         let compressed = try Directory.widened(narrow.compressed, from: &wide)
         let isDeferred = flags & ISO.`21320`.`1`.Archive.Record.deferred != 0

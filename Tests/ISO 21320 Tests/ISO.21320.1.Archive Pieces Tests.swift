@@ -247,6 +247,55 @@ extension `ISO.21320.1.Archive Pieces Tests`.Test.`Edge Case` {
         #expect(trace.reads.count == 3)
     }
 
+    @Test func `a reader closed before its end leaves the source readable`() async throws {
+        let source = try await Tests.source(try Tests.three())
+        var reader = try await source.read(source.entries[1])
+        let first = try await [Byte].filled(capacity: 100) { output in try await reader.read(into: &output) }
+        #expect(first.bytes == Array(Tests.noise.prefix(100)))
+        await reader.close()
+        #expect(try await Tests.contents(source.read(source.entries[1])) == Tests.noise)
+    }
+
+    @Test func `a damaged record is not copied, and the archive goes on`() async throws {
+        var bytes = try Tests.three()
+        bytes[0] = Byte(bitPattern: 0)
+        let source = try await Tests.source(bytes)
+        let output = Trace()
+        var writer = Tests.Archive.Writer(Appended(trace: output))
+        do throws(Tests.Failure) {
+            try await writer.copy(source.entries[0], from: source)
+            Issue.record("the damaged record was copied")
+        } catch {
+            guard case .directory(.signature) = error else {
+                Issue.record("\(error)")
+                return
+            }
+        }
+        #expect(output.bytes.isEmpty)
+        try await writer.copy(source.entries[2], from: source)
+        try await writer.finish()
+        #expect(try Tests.Archive.Directory(output.bytes).entries.map(\.path) == ["c.txt"])
+    }
+
+    @Test func `a source that fails while an entry is copied is a typed error`() async throws {
+        let bytes = try Tests.three()
+        let source = try await Tests.Archive.Source(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+            guard position > 0 else { throw .refused }
+            for index in position..<position + min(output.freeCapacity, bytes.count - position) { output.append(bytes[index]) }
+        }
+        var writer = Tests.Archive.Writer(Appended(trace: Trace()))
+        await #expect(throws: Tests.Failure.source(.refused)) { try await writer.copy(source.entries[0], from: source) }
+    }
+
+    @Test func `a directory longer than one piece is written whole`() async throws {
+        let output = Trace()
+        var writer = Tests.Archive.Writer(Appended(trace: output))
+        let names = (0..<2000).map { ISO.`21320`.`1`.Name("folder/\($0).txt") }
+        for name in names { try await writer.add(path: name, data: []) }
+        try await writer.finish()
+        #expect(try Tests.Archive.Directory(output.bytes).entries.map(\.path) == names)
+    }
+
     @Test func `a source that ends early or fails is a typed error`() async throws {
         await #expect(throws: Tests.Archive.Failure<Fault, Never>.directory(.truncated)) {
             _ = try await Tests.Archive.Source(count: 100) { _, _ throws(Fault) in }

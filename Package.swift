@@ -86,6 +86,7 @@ let package = Package(
                 .target(name: "ISO 21320 File System"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "File System", package: "file-system", condition: .when(traits: ["FileSystem"])),
+                .product(name: "Stream", package: "stream", condition: .when(traits: ["FileSystem"])),
                 .product(
                     name: "File System Test Support",
                     package: "file-system",

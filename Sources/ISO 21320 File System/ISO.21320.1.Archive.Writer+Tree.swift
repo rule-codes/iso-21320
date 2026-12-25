@@ -89,6 +89,7 @@
                 case .directory: preconditionFailure("adding reads no archive")
                 }
             }
+            await reader.close()
         }
     }
 #endif

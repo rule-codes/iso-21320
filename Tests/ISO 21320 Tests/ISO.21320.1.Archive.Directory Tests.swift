@@ -136,6 +136,15 @@ extension `ISO.21320.1.Archive.Directory Tests`.Test.`Edge Case` {
         #expect(directory.entries.map(\.path) == ["a.txt"])
     }
 
+    @Test func `bytes after the end record do not hide the directory`() throws {
+        var bytes = try `ISO.21320.1.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.`1`.Archive.Error) in
+            try archive.add(path: "a.txt", content: "Hello", compression: .disabled)
+        }
+        bytes.append(contentsOf: [Byte](repeating: Byte(bitPattern: 0), count: 512))
+        let directory = try ISO.`21320`.`1`.Archive.Directory(bytes)
+        #expect(directory.entries.map(\.path) == ["a.txt"])
+    }
+
     @Test func `a non-ASCII path sets the UTF-8 flag in both headers`() throws {
         let bytes = try `ISO.21320.1.Archive.Directory Tests`.Test.written { archive throws(ISO.`21320`.`1`.Archive.Error) in
             try archive.add(path: "café.txt", data: [], compression: .disabled)

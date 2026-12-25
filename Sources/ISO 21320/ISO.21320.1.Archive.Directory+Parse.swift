@@ -66,7 +66,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         let compressed: UInt32 = try field(in: bytes, at: header + 20)
         let size: UInt32 = try field(in: bytes, at: header + 24)
         let offset: UInt32 = try field(in: bytes, at: header + 42)
-        var wide = fields.first { $0.identifier == ISO.`21320`.`1`.Field.zip64 }?.bytes[...] ?? []
+        var wide = ArraySlice(fields.first { $0.identifier == ISO.`21320`.`1`.Field.zip64 }?.bytes ?? [])
         let sizes = (
             size: try widened(size, from: &wide),
             compressed: try widened(compressed, from: &wide),
