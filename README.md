@@ -1,6 +1,6 @@
 # iso-21320
 
-Use this package when you write a Swift package for a part of ISO/IEC 21320, on document container files, and need the shared namespace to put it in.
+Use this package when you need to write or read ZIP archives of the kind ISO/IEC 21320-1 describes, such as the containers of EPUB, OOXML and ODF documents.
 
 Class: standard.
 
