@@ -1,5 +1,7 @@
 # iso-21320
 
+An independent implementation of ISO 21320. Not affiliated with, endorsed by or certified by ISO.
+
 Use this package when you need to write or read ZIP archives of the kind ISO/IEC 21320-1 describes, such as the containers of EPUB, OOXML and ODF documents.
 
 Class: standard.
